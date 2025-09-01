@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Showcase</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    input, select, button {
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    .car-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 15px;
+    }
+    .car-card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      padding: 15px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .car-card:hover {
+      transform: scale(1.03);
+    }
+    .car-card h3 {
+      margin: 0 0 5px;
+    }
+    .modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+    .modal-content {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      text-align: center;
+      position: relative;
+    }
+    .close-btn {
+      position: absolute;
+      top: 10px; right: 15px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: bold;
+      color: red;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚗 Car Showcase</h1>
+
+  <!-- Controls: search, filter, sort -->
+  <div class="controls">
+    <input type="text" id="searchInput" placeholder="Search cars...">
+    <select id="filterFuel">
+      <option value="all">All Fuels</option>
+      <option value="Petrol">Petrol</option>
+      <option value="Diesel">Diesel</option>
+      <option value="Electric">Electric</option>
+    </select>
+    <select id="sortOption">
+      <option value="default">Sort By</option>
+      <option value="priceLowHigh">Price: Low → High</option>
+      <option value="priceHighLow">Price: High → Low</option>
+      <option value="hpHighLow">Horsepower: High → Low</option>
+    </select>
+    <button id="resetBtn">Reset</button>
+  </div>
+
+  <!-- Car list -->
+  <div class="car-list" id="carList"></div>
+
+  <!-- Modal for details -->
+  <div class="modal" id="carModal">
+    <div class="modal-content">
+      <span class="close-btn" id="closeModal">&times;</span>
+      <h2 id="modalTitle"></h2>
+      <p id="modalSpecs"></p>
+    </div>
+  </div>
+
+  <script>
+    // Our "database" of cars
+    const cars = [
+      { brand: "Tesla", model: "Model S", fuel: "Electric", horsepower: 670, price: 90000 },
+      { brand: "BMW", model: "M3", fuel: "Petrol", horsepower: 503, price: 72000 },
+      { brand: "Audi", model: "A4", fuel: "Diesel", horsepower: 201, price: 42000 },
+      { brand: "Toyota", model: "Corolla", fuel: "Petrol", horsepower: 169, price: 22000 },
+      { brand: "Ford", model: "Mustang Mach-E", fuel: "Electric", horsepower: 480, price: 60000 },
+      { brand: "Mercedes", model: "E-Class", fuel: "Diesel", horsepower: 255, price: 54000 }
+    ];
+
+    // State variables
+    let filteredCars = [...cars]; // Start with all cars
+
+    const carList = document.getElementById("carList");
+    const searchInput = document.getElementById("searchInput");
+    const filterFuel = document.getElementById("filterFuel");
+    const sortOption = document.getElementById("sortOption");
+    const resetBtn = document.getElementById("resetBtn");
+
+    const carModal = document.getElementById("carModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalSpecs = document.getElementById("modalSpecs");
+    const closeModal = document.getElementById("closeModal");
+
+    // Function to render cars
+    function renderCars(list) {
+      carList.innerHTML = ""; // Clear previous
+      if (list.length === 0) {
+        carList.innerHTML = "<p>No cars found.</p>";
+        return;
+      }
+      list.forEach(car => {
+        const card = document.createElement("div");
+        card.className = "car-card";
+        card.innerHTML = `
+          <h3>${car.brand} ${car.model}</h3>
+          <p>Fuel: ${car.fuel}</p>
+          <p>Horsepower: ${car.horsepower}hp</p>
+          <p>Price: $${car.price.toLocaleString()}</p>
+        `;
+        // Show modal on click
+        card.addEventListener("click", () => showCarDetails(car));
+        carList.appendChild(card);
+      });
+    }
+
+    // Search function
+    function handleSearch() {
+      const query = searchInput.value.toLowerCase();
+      filteredCars = cars.filter(car =>
+        (car.brand + " " + car.model).toLowerCase().includes(query)
+      );
+      applyFiltersAndSort();
+    }
+
+    // Filter function
+    function handleFilter() {
+      const fuel = filterFuel.value;
+      filteredCars = cars.filter(car =>
+        fuel === "all" ? true : car.fuel === fuel
+      );
+      applyFiltersAndSort();
+    }
+
+    // Sort function
+    function handleSort() {
+      if (sortOption.value === "priceLowHigh") {
+        filteredCars.sort((a, b) => a.price - b.price);
+      } else if (sortOption.value === "priceHighLow") {
+        filteredCars.sort((a, b) => b.price - a.price);
+      } else if (sortOption.value === "hpHighLow") {
+        filteredCars.sort((a, b) => b.horsepower - a.horsepower);
+      }
+      renderCars(filteredCars);
+    }
+
+    // Reset function
+    function resetAll() {
+      searchInput.value = "";
+      filterFuel.value = "all";
+      sortOption.value = "default";
+      filteredCars = [...cars];
+      renderCars(filteredCars);
+    }
+
+    // Apply filter + sort pipeline
+    function applyFiltersAndSort() {
+      handleSort(); // Sorting works on filteredCars
+    }
+
+    // Show car details in modal
+    function showCarDetails(car) {
+      modalTitle.textContent = `${car.brand} ${car.model}`;
+      modalSpecs.innerHTML = `
+        <strong>Fuel:</strong> ${car.fuel}<br>
+        <strong>Horsepower:</strong> ${car.horsepower} hp<br>
+        <strong>Price:</strong> $${car.price.toLocaleString()}
+      `;
+      carModal.style.display = "flex";
+    }
+
+    // Close modal
+    closeModal.addEventListener("click", () => {
+      carModal.style.display = "none";
+    });
+
+    // Event listeners
+    searchInput.addEventListener("input", handleSearch);
+    filterFuel.addEventListener("change", handleFilter);
+    sortOption.addEventListener("change", handleSort);
+    resetBtn.addEventListener("click", resetAll);
+
+    // Initial render
+    renderCars(cars);
+  </script>
+</body>
+</html>
